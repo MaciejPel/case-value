@@ -117,6 +117,8 @@ async function getUserComputedInventory(id: string) {
 	const inventoryResponse = await fetch(endpoints.inventory(id));
 	const inventoryData: Inventory = await inventoryResponse.json();
 
+	console.warn(inventoryData);
+	console.warn(inventoryResponse.status, inventoryResponse.statusText);
 	const inventory = inventoryData.descriptions
 		.filter((v) => v.marketable && v.name.includes("Case"))
 		.map((v) => ({ id: v.classid, iconHash: v.icon_url, name: v.name, price: 0, count: 0, sum: 0 }))
