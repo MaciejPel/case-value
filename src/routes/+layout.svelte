@@ -1,24 +1,29 @@
 <script lang="ts">
 	import { page } from "$app/state";
-	import ThemeSwitch from "$lib/components/ThemeSwitch.svelte";
-	import { Toaster } from "$lib/components/ui/sonner";
-	import * as Dialog from "$lib/components/ui/dialog";
-	import CurrencySwitch from "$lib/components/CurrencySwitch.svelte";
-	import { buttonVariants } from "$lib/components/ui/button";
+	import type { LayoutProps } from "./$types";
+	import favicon from "#lib/assets/favicon.svg";
+	import ThemeSwitch from "#lib/components/ThemeSwitch.svelte";
+	import { Toaster } from "#lib/components/ui/sonner";
+	import * as Dialog from "#lib/components/ui/dialog";
+	import CurrencySwitch from "#lib/components/CurrencySwitch.svelte";
+	import { buttonVariants } from "#lib/components/ui/button";
 	import { ModeWatcher } from "mode-watcher";
-	import "../app.css";
+	import "./layout.css";
 
-	let { children } = $props();
+	let { children }: LayoutProps = $props();
 </script>
 
+<svelte:head>
+	<link rel="icon" href={favicon} />
+</svelte:head>
 <ModeWatcher disableTransitions={false} />
 <Toaster position="top-right" />
-<main class="flex min-h-[100svh] items-start justify-center py-6">
+<main class="flex min-h-svh items-start justify-center py-6">
 	<div class="container max-w-7xl px-6">
 		{@render children()}
 	</div>
 </main>
-<div class="fixed bottom-4 right-4 flex gap-2">
+<div class="fixed right-4 bottom-4 flex gap-2">
 	<Dialog.Root>
 		<Dialog.Trigger
 			class="{page.url.pathname !== '/' ? 'hidden' : ''} {buttonVariants({

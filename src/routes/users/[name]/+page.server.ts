@@ -1,8 +1,8 @@
 import { error, fail, type Actions } from "@sveltejs/kit";
 import type { PageServerLoad } from "./$types";
-import { STEAM_API_KEY } from "$env/static/private";
-import { db } from "$lib/server/db";
-import { currencyRates, items, itemsPrice, updates, userItems, users } from "$lib/server/db/schema";
+import { STEAM_API_KEY } from "$app/env/private";
+import { db } from "#lib/server/db";
+import { currencyRates, items, itemsPrice, updates, userItems, users } from "#lib/server/db/schema";
 import { and, desc, eq, gte, notInArray, sql } from "drizzle-orm";
 
 interface Inventory {
@@ -241,10 +241,10 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		};
 	} else {
 		const profileInfo = await getUserProfile(steamUserId);
-		if (!profileInfo) error(404, { message: "Steam profile not found" });
+		if (!profileInfo) error(404, "Steam profile not found");
 		const inventory = await getUserComputedInventory(steamUserId);
 
-		if (!inventory.length) error(400, { message: "Inventory doesn't contain any cases" });
+		if (!inventory.length) error(400, "Inventory doesn't contain any cases");
 
 		const marketPromises = inventory.map(async (v, index) => {
 			await new Promise((resolve) => setTimeout(() => resolve(null), index * 250));
@@ -268,7 +268,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 			}
 		});
 		if (inventory.length !== fulfilledMarketPromises.length)
-			error(429, { message: "Too many requests, couldn't fetch item prices" });
+			error(429, "Too many requests, couldn't fetch item prices");
 
 		const currencyResponse = await fetch(endpoints.currency);
 		const currencyData: { date: string; usd: { eur: number; pln: number } } =

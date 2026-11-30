@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { enhance } from "$app/forms";
 	import { goto } from "$app/navigation";
-	import { Button } from "$lib/components/ui/button";
-	import { Input } from "$lib/components/ui/input";
-	import { Search } from "lucide-svelte";
+	import { Button } from "#lib/components/ui/button";
+	import { Input } from "#lib/components/ui/input";
+	import MagnifyingGlassIcon from "phosphor-svelte/lib/MagnifyingGlassIcon";
+	import { resolve } from "$app/paths";
 
 	let userInput = $state("");
 	let processing = $state(false);
@@ -16,10 +17,10 @@
 	<form
 		method="post"
 		class="flex w-full max-w-96 items-center gap-2"
-		use:enhance={({ cancel }) => {
+		use:enhance={async ({ cancel }) => {
 			processing = true;
 			cancel();
-			goto(`/users/${userInput}`);
+			await goto(resolve("/users/[name]", { name: userInput }));
 		}}
 	>
 		<div class="flex w-full flex-col gap-2">
@@ -33,7 +34,7 @@
 					disabled={processing}
 				/>
 				<Button type="submit" size="icon" class="shrink-0" disabled={!userInput || processing}>
-					<Search />
+					<MagnifyingGlassIcon />
 				</Button>
 			</div>
 		</div>

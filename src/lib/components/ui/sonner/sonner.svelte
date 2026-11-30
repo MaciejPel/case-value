@@ -1,20 +1,39 @@
 <script lang="ts">
-	import { Toaster as Sonner, type ToasterProps as SonnerProps } from "svelte-sonner";
 	import { mode } from "mode-watcher";
+	import { Toaster as Sonner, type ToasterProps as SonnerProps } from "svelte-sonner";
+	import SpinnerIcon from "phosphor-svelte/lib/Spinner";
+	import CheckCircleIcon from "phosphor-svelte/lib/CheckCircle";
+	import XCircleIcon from "phosphor-svelte/lib/XCircle";
+	import InfoIcon from "phosphor-svelte/lib/Info";
+	import WarningIcon from "phosphor-svelte/lib/Warning";
 
-	let restProps: SonnerProps = $props();
+	let { ...restProps }: SonnerProps = $props();
 </script>
 
 <Sonner
-	theme={$mode}
+	theme={mode.current}
 	class="toaster group"
+	style="--normal-bg: var(--color-popover); --normal-text: var(--color-popover-foreground); --normal-border: var(--color-border);"
 	toastOptions={{
 		classes: {
-			toast: "group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg",
-			description: "group-[.toast]:text-muted-foreground",
-			actionButton: "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
-			cancelButton: "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
+			toast: "cn-toast",
 		},
 	}}
 	{...restProps}
-/>
+>
+	{#snippet loadingIcon()}
+		<SpinnerIcon class="size-4 animate-spin" />
+	{/snippet}
+	{#snippet successIcon()}
+		<CheckCircleIcon class="size-4" />
+	{/snippet}
+	{#snippet errorIcon()}
+		<XCircleIcon class="size-4" />
+	{/snippet}
+	{#snippet infoIcon()}
+		<InfoIcon class="size-4" />
+	{/snippet}
+	{#snippet warningIcon()}
+		<WarningIcon class="size-4" />
+	{/snippet}
+</Sonner>

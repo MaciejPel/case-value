@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import { mode } from "mode-watcher";
+	import { theme } from "mode-watcher";
 	import * as d3 from "d3";
 
 	let { data }: { data: { value: number; time: Date }[] } = $props();
@@ -70,8 +70,8 @@
 			.select(chartContainer)
 			.append("div")
 			.style("position", "absolute")
-			.style("background", $mode === "dark" ? "black" : "white")
-			.style("color", $mode === "dark" ? "white" : "black")
+			.style("background", theme.current === "dark" ? "black" : "white")
+			.style("color", theme.current === "dark" ? "white" : "black")
 			.style("border", "1px solid #555")
 			.style("padding", "5px")
 			.style("border-radius", "4px")

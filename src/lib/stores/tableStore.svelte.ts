@@ -1,4 +1,4 @@
-import { browser } from "$app/environment";
+import { browser } from "$app/env";
 
 export const tableStoreOptions = {
 	by: ["name", "count", "price", "sum"],
@@ -12,7 +12,11 @@ export class TableStore {
 
 	constructor() {
 		if (browser) {
-			let item = JSON.parse(localStorage.getItem(this.key) || "{}");
+			let item = JSON.parse(localStorage.getItem(this.key) || "{}") as {
+				by: string;
+				order: string;
+				view: string;
+			};
 			if (
 				!item ||
 				!tableStoreOptions.by.includes(item.by) ||

@@ -1,34 +1,33 @@
 <script lang="ts">
 	import { navigating, page } from "$app/state";
 	import { applyAction, enhance } from "$app/forms";
-	import { goto, invalidateAll } from "$app/navigation";
-	import { browser } from "$app/environment";
+	import { goto, refreshAll } from "$app/navigation";
+	import { browser } from "$app/env";
 	import type { ActionData, PageData } from "./$types";
-	import { Badge } from "$lib/components/ui/badge";
-	import { Button } from "$lib/components/ui/button";
-	import Input from "$lib/components/ui/input/input.svelte";
-	import * as DropdownMenu from "$lib/components/ui/dropdown-menu";
-	import * as Popover from "$lib/components/ui/popover";
-	import Label from "$lib/components/ui/label/label.svelte";
-	import * as Select from "$lib/components/ui/select";
-	import * as Table from "$lib/components/ui/table";
+	import { Badge } from "#lib/components/ui/badge";
+	import { Button } from "#lib/components/ui/button";
+	import Input from "#lib/components/ui/input/input.svelte";
+	import * as DropdownMenu from "#lib/components/ui/dropdown-menu";
+	import * as Popover from "#lib/components/ui/popover";
+	import Label from "#lib/components/ui/label/label.svelte";
+	import * as Select from "#lib/components/ui/select";
+	import * as Table from "#lib/components/ui/table";
 	import { toast } from "svelte-sonner";
-	import TimeChart from "$lib/components/TimeChart.svelte";
-	import {
-		ArrowLeft,
-		SquareArrowOutUpRight,
-		Search,
-		EllipsisVertical,
-		LoaderCircle,
-	} from "lucide-svelte";
-	import { currencyStore } from "$lib/stores/currencyStore.svelte";
-	import { tableStore, tableStoreOptions } from "$lib/stores/tableStore.svelte";
+	import TimeChart from "#lib/components/TimeChart.svelte";
+	import ArrowLeftIcon from "phosphor-svelte/lib/ArrowLeftIcon";
+	import ArrowSquareOutIcon from "phosphor-svelte/lib/ArrowSquareOutIcon";
+	import MagnifyingGlassIcon from "phosphor-svelte/lib/MagnifyingGlassIcon";
+	import DotsThreeVerticalIcon from "phosphor-svelte/lib/DotsThreeVerticalIcon";
+	import CircleNotchIcon from "phosphor-svelte/lib/CircleNotchIcon";
+	import { currencyStore } from "#lib/stores/currencyStore.svelte";
+	import { tableStore, tableStoreOptions } from "#lib/stores/tableStore.svelte";
+	import { resolve } from "$app/paths";
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
 	let userInput = $state(page.params.name);
 	let caseIdFilter = $state("");
-	let processing = $state(false);
+	let processing = $derived(navigating.type === "goto");
 
 	const currencies: {
 		[key: string]: { name: string; currencyFormatter: (price: string) => string };
@@ -85,13 +84,9 @@
 			const key = tableStore.value.by as "name" | "price" | "count" | "sum";
 			const direction = tableStore.value.order === "ASC" ? 1 : -1;
 			if (key === "name") return direction * itemsObj[a.id].name.localeCompare(itemsObj[b.id].name);
-			return direction * ((a[key] as number) - (b[key] as number));
+			return direction * (a[key] - b[key]);
 		}),
 	);
-
-	$effect(() => {
-		processing = navigating.type === "goto";
-	});
 </script>
 
 <svelte:head>
@@ -99,14 +94,15 @@
 </svelte:head>
 <div class="flex w-full flex-col gap-4">
 	<div class="flex gap-2">
-		<Button href="/" size="icon" variant="outline" class="shrink-0"><ArrowLeft /></Button>
+		<Button href="/" size="icon" variant="outline" class="shrink-0"><ArrowLeftIcon /></Button>
 		<form
 			method="post"
 			class="flex w-full items-center gap-2"
-			use:enhance={({ cancel }) => {
+			use:enhance={async ({ cancel }) => {
+				if (!userInput) return;
 				processing = true;
 				cancel();
-				goto(`/users/${userInput}`);
+				await goto(resolve("/users/[name]", { name: userInput }));
 			}}
 		>
 			<Input
@@ -117,13 +113,13 @@
 				disabled={processing}
 			/>
 			<Button type="submit" size="icon" class="shrink-0" disabled={!userInput || processing}>
-				<Search />
+				<MagnifyingGlassIcon />
 			</Button>
 		</form>
 	</div>
 	<div class="flex w-full flex-col items-start gap-4 lg:flex-row">
 		<div class="top-4 w-full max-w-96 shrink-0 lg:sticky">
-			<div class="relative flex flex-col gap-4 rounded-xl border-[1px] p-6">
+			<div class="relative flex flex-col gap-4 rounded-xl border p-6">
 				<div class="flex items-center justify-start gap-4">
 					<img
 						src="https://avatars.steamstatic.com/{data.profileInfo.avatarHash}_full.jpg"
@@ -136,22 +132,22 @@
 						class="flex items-center gap-2 hover:underline"
 					>
 						<h2 class="text-lg font-semibold">{data.profileInfo.nick}</h2>
-						<SquareArrowOutUpRight size={20} />
+						<ArrowSquareOutIcon size={20} />
 					</a>
 
 					<DropdownMenu.Root>
-						<DropdownMenu.Trigger class="absolute right-4 top-4">
-							<EllipsisVertical size={16} />
+						<DropdownMenu.Trigger class="absolute top-4 right-4">
+							<DotsThreeVerticalIcon size={16} />
 							<span class="sr-only">Profile actions</span>
 						</DropdownMenu.Trigger>
-						<DropdownMenu.Content align="end">
+						<DropdownMenu.Content align="end" class="w-full">
 							<form
 								method="post"
 								use:enhance={() => {
 									return async ({ result }) => {
 										if (result.status === 200) {
 											toast("Profile updated");
-											invalidateAll();
+											await refreshAll();
 										} else toast(form?.message || "Something went wrong");
 										await applyAction(result);
 									};
@@ -162,7 +158,7 @@
 									<input
 										type="submit"
 										value="Update profile"
-										class="h-full w-full text-left outline-0"
+										class="size-full text-left outline-0"
 									/>
 								</DropdownMenu.Item>
 							</form>
@@ -172,7 +168,7 @@
 									return async ({ result }) => {
 										if (result.status === 200) {
 											toast("Inventory updated");
-											invalidateAll();
+											await refreshAll();
 										} else toast(form?.message || "Something went wrong");
 										await applyAction(result);
 									};
@@ -183,7 +179,7 @@
 									<input
 										type="submit"
 										value="Update inventory"
-										class="h-full w-full text-left outline-0"
+										class="size-full text-left outline-0"
 									/>
 								</DropdownMenu.Item>
 							</form>
@@ -192,7 +188,7 @@
 					</DropdownMenu.Root>
 				</div>
 				<div class="flex flex-col text-sm">
-					<div class="flex justify-between gap-4 border-y-[1px] p-2">
+					<div class="flex justify-between gap-4 border-y p-2">
 						<span class="text-nowrap">Last price update</span>
 						<span class="text-nowrap">{lastUpdate?.date.toLocaleString()}</span>
 					</div>
@@ -200,7 +196,7 @@
 						<span>Case count</span>
 						<span>{totalCaseCount}</span>
 					</div>
-					<div class="flex justify-between gap-4 border-y-[1px] p-2">
+					<div class="flex justify-between gap-4 border-y p-2">
 						<span>Total case value</span>
 						<span>
 							{currencies[currencyStore.value].currencyFormatter(totalCaseValue.toFixed(2))}
@@ -211,21 +207,21 @@
 		</div>
 		<div class="flex w-full flex-col gap-4">
 			<div
-				class="relative h-full min-h-96 w-full grow rounded-xl border-[1px] p-6 {!browser ||
+				class="relative h-full min-h-96 w-full grow rounded-xl border p-6 {!browser ||
 				!lastUpdate?.items.length
 					? 'flex items-center justify-center'
 					: ''}"
 			>
 				{#if !browser}
-					<LoaderCircle class="h-16 w-16 animate-spin" />
+					<CircleNotchIcon class="size-16 animate-spin" />
 				{:else}
 					<Popover.Root>
-						<Popover.Trigger class="absolute right-2 top-2">
-							<EllipsisVertical size={16} />
+						<Popover.Trigger class="absolute top-2 right-2">
+							<DotsThreeVerticalIcon size={16} />
 						</Popover.Trigger>
 						<Popover.Content align="end" class="w-80">
 							<div class="grid gap-4">
-								<h4 class="font-medium leading-none">Viewing settings</h4>
+								<h4 class="leading-none font-medium">Viewing settings</h4>
 								<div class="flex flex-col items-center gap-4">
 									<div class="grid w-full grid-cols-2 items-center gap-4">
 										<Label>View type</Label>
@@ -233,12 +229,12 @@
 											type="single"
 											allowDeselect={false}
 											value={tableStore.value.view}
-											onValueChange={(newValue) => (tableStore.value.view = newValue)}
+											onValueChange={(newValue) => (tableStore.value.view = newValue as string)}
 										>
 											<Select.Trigger class="capitalize">{tableStore.value.view}</Select.Trigger>
 											<Select.Content>
 												<Select.Group>
-													{#each tableStoreOptions.view as option}
+													{#each tableStoreOptions.view as option (option)}
 														<Select.Item value={option} class="capitalize">{option}</Select.Item>
 													{/each}
 												</Select.Group>
@@ -251,14 +247,14 @@
 											type="single"
 											allowDeselect={false}
 											value={tableStore.value.by}
-											onValueChange={(newValue) => (tableStore.value.by = newValue)}
+											onValueChange={(newValue) => (tableStore.value.by = newValue as string)}
 										>
 											<Select.Trigger class="capitalize">
 												{tableStore.value.by}
 											</Select.Trigger>
 											<Select.Content>
 												<Select.Group>
-													{#each tableStoreOptions.by as option}
+													{#each tableStoreOptions.by as option (option)}
 														<Select.Item value={option} class="capitalize">{option}</Select.Item>
 													{/each}
 												</Select.Group>
@@ -271,14 +267,14 @@
 											type="single"
 											allowDeselect={false}
 											value={tableStore.value.order}
-											onValueChange={(newValue) => (tableStore.value.order = newValue)}
+											onValueChange={(newValue) => (tableStore.value.order = newValue as string)}
 										>
 											<Select.Trigger class="capitalize">
 												{tableStore.value.order}
 											</Select.Trigger>
 											<Select.Content>
 												<Select.Group>
-													{#each tableStoreOptions.order as option}
+													{#each tableStoreOptions.order as option (option)}
 														<Select.Item value={option} class="capitalize">{option}</Select.Item>
 													{/each}
 												</Select.Group>
@@ -313,33 +309,36 @@
 											/>
 											{#if entry.id === caseIdFilter}
 												<div
-													class="absolute bottom-0 right-0 h-3 w-3 animate-pulse rounded-full bg-teal-300"
+													class="absolute right-0 bottom-0 h-3 w-3 animate-pulse rounded-full bg-teal-300"
 												></div>
 											{/if}
 										</div>
-										<Badge variant="secondary" class="absolute left-0 top-0 cursor-default">
+										<Badge variant="secondary" class="absolute top-0 left-0 cursor-default">
 											{entry.count}x
 										</Badge>
-										<Badge variant="secondary" class="absolute right-0 top-0 cursor-default">
+										<Badge variant="secondary" class="absolute top-0 right-0 cursor-default">
 											{currencies[currencyStore.value].currencyFormatter(
 												(entry.price * currentCurrencyRate).toFixed(2),
 											)}
 										</Badge>
-										<Badge variant="destructive" class="absolute right-0 top-6 cursor-default">
+										<Badge
+											variant="destructive"
+											class="text-medium absolute top-6 right-0 cursor-default bg-red-800! hover:bg-red-800/75!"
+										>
 											{currencies[currencyStore.value].currencyFormatter(
 												(itemsObj[entry.id].min * currentCurrencyRate).toFixed(2),
 											)}
 										</Badge>
 										<Badge
 											variant="destructive"
-											class="absolute right-0 top-12 cursor-default bg-green-600 hover:bg-green-600/75"
+											class="text-medium absolute top-12 right-0 cursor-default bg-green-600! hover:bg-green-600/75!"
 										>
 											{currencies[currencyStore.value].currencyFormatter(
 												(itemsObj[entry.id].max * currentCurrencyRate).toFixed(2),
 											)}
 										</Badge>
 
-										<div class="text-balance text-center text-xs">{itemsObj[entry.id].name}</div>
+										<div class="text-center text-xs text-balance">{itemsObj[entry.id].name}</div>
 									</div>
 									<div class="flex flex-col items-center gap-2">
 										<Badge variant="default" class="cursor-default self-center">
@@ -358,9 +357,9 @@
 									<Table.Row>
 										<Table.Head class="w-24">Image</Table.Head>
 										<Table.Head class="text-nowrap">Name</Table.Head>
-										<Table.Head class="text-nowrap text-right">Count</Table.Head>
-										<Table.Head class="text-nowrap text-right">Price</Table.Head>
-										<Table.Head class="text-nowrap text-right">Sum</Table.Head>
+										<Table.Head class="text-right text-nowrap">Count</Table.Head>
+										<Table.Head class="text-right text-nowrap">Price</Table.Head>
+										<Table.Head class="text-right text-nowrap">Sum</Table.Head>
 									</Table.Row>
 								</Table.Header>
 								<Table.Body>
@@ -381,18 +380,18 @@
 												/>
 												{#if entry.id === caseIdFilter}
 													<div
-														class="absolute bottom-3 right-2 h-3 w-3 animate-pulse rounded-full bg-teal-300"
+														class="absolute right-2 bottom-3 h-3 w-3 animate-pulse rounded-full bg-teal-300"
 													></div>
 												{/if}
 											</Table.Cell>
 											<Table.Cell class="text-nowrap">{itemsObj[entry.id].name}</Table.Cell>
-											<Table.Cell class="text-nowrap text-right">{entry.count}</Table.Cell>
-											<Table.Cell class="text-nowrap text-right">
+											<Table.Cell class="text-right text-nowrap">{entry.count}</Table.Cell>
+											<Table.Cell class="text-right text-nowrap">
 												{currencies[currencyStore.value].currencyFormatter(
 													(entry.price * currentCurrencyRate).toFixed(2),
 												)}
 											</Table.Cell>
-											<Table.Cell class="text-nowrap text-right">
+											<Table.Cell class="text-right text-nowrap">
 												{currencies[currencyStore.value].currencyFormatter(
 													(entry.sum * currentCurrencyRate).toFixed(2),
 												)}

@@ -1,14 +1,15 @@
 <script lang="ts">
 	import { resetMode, setMode } from "mode-watcher";
-	import { Sun, Moon } from "lucide-svelte";
-	import * as DropdownMenu from "$lib/components/ui/dropdown-menu";
-	import { buttonVariants } from "$lib/components/ui/button";
+	import SunIcon from "phosphor-svelte/lib/SunIcon";
+	import MoonIcon from "phosphor-svelte/lib/MoonIcon";
+	import * as DropdownMenu from "#lib/components/ui/dropdown-menu";
+	import { buttonVariants } from "#lib/components/ui/button";
 </script>
 
 <DropdownMenu.Root>
 	<DropdownMenu.Trigger class={buttonVariants({ variant: "outline", size: "icon" })}>
-		<Sun class="rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-		<Moon class="absolute rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+		<SunIcon class="scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
+		<MoonIcon class="absolute scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" />
 		<span class="sr-only">Toggle theme</span>
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content align="end">

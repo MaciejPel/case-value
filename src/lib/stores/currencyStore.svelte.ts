@@ -1,5 +1,5 @@
-import { browser } from "$app/environment";
-import { currencies } from "$lib/constants";
+import { browser } from "$app/env";
+import { currencies } from "#lib/constants";
 
 export class CurrencyStore {
 	value = $state(currencies[0]);

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from "$app/state";
-	import { Button } from "$lib/components/ui/button";
+	import { Button } from "#lib/components/ui/button";
 </script>
 
 <div class="flex h-[calc(100svh-3rem)] flex-col items-center justify-center gap-4 py-6">
